@@ -59,11 +59,22 @@
     .history-table{width:100%;border-collapse:collapse;margin-top:16px;table-layout:fixed;text-align:center;font-size:.94rem;font-variant-numeric:tabular-nums}
     .history-table[hidden]{display:none}
     .history-table th{font-size:.75rem;color:var(--muted);font-weight:650;padding:8px 3px;border-bottom:1px solid #d9d0c0;}
-    .history-table th:first-child,.history-table td:first-child{width:28%}
+    .history-table th:first-child,.history-table td:first-child{width:29%}
+    .history-table th:last-child,.history-table td:last-child{width:20%}
+    .history-table td:last-child{padding:4px 0}
+    .history-table tr.unsold-row{color:#856b6a;background:#f1e8e3}
+    .history-table tr.unsold-row td:nth-child(2),.history-table tr.unsold-row td:nth-child(3){text-decoration:line-through}
+    .unsold-toggle{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--berry-dark);font:600 25px/1 system-ui;border-radius:10px;cursor:pointer;touch-action:manipulation}
+    .unsold-toggle:not(:disabled):hover{background:#eaded8}
+    .unsold-toggle:disabled{opacity:.5;cursor:not-allowed}
+    .result.unsold-result{background:#f1e8e3;border-color:#e2d0c7}
+    .result.unsold-result .result-heading,.result.unsold-result .number,.result.unsold-result .number-label{color:#805b58}
+    .result.unsold-result .number{text-decoration:line-through}
+    .history-help{text-align:center;color:var(--muted);font-size:.78rem;margin-top:11px}
     .history-table td{padding:12px 3px;border-bottom:1px solid var(--line)}
     .history-table td:not(:first-child){font-weight:700}
     .history-table tr:last-child td{border-bottom:0}
-    .history-table tbody tr:first-child{background:#eee9df;color:var(--ink)}
+    .history-table tbody tr:first-child:not(.unsold-row){background:#eee9df;color:var(--ink)}
     .actions{display:flex;justify-content:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);gap:10px}
     .secondary{border:1px solid #cfc0ae;border-radius:12px;background:transparent;color:#675747;padding:11px 18px;min-height:44px;font:600 .86rem system-ui;cursor:pointer;touch-action:manipulation}
     .secondary:disabled{opacity:.4;cursor:not-allowed}
@@ -99,7 +110,7 @@
         <span id="draw-label">Trekk ein vinnar</span>
       </button>
       <div class="result" id="result" role="status" aria-live="polite" aria-atomic="true" hidden>
-        <h2 class="result-heading">Gratulerer! Vinnar <span id="winner-index"></span></h2>
+        <h2 class="result-heading" id="winner-heading">Gratulerer! Vinnar</h2>
         <div class="numbers">
           <div><span class="number-label">Bok nr.</span><strong class="number" id="winner-book"></strong></div>
           <div><span class="number-label">Lodd nr.</span><strong class="number" id="winner-ticket"></strong></div>
@@ -113,9 +124,10 @@
     <p class="history-count" id="history-count">Ingen vinnarar enno</p>
     <p class="empty" id="empty">Vinnande lodd kjem opp her.</p>
     <table class="history-table" id="history-table" hidden>
-      <thead><tr><th scope="col">Vinnar</th><th scope="col">Bok nr.</th><th scope="col">Lodd nr.</th></tr></thead>
+      <thead><tr><th scope="col">Vinnar</th><th scope="col">Bok nr.</th><th scope="col">Lodd nr.</th><th scope="col">Ikkje selt</th></tr></thead>
       <tbody id="history-body"></tbody>
     </table>
+    <p class="history-help" id="history-help" hidden>Trykk på krysset dersom loddet ikkje er selt.</p>
     <div class="actions"><button class="secondary" type="button" id="reset" disabled>Start ny trekning</button></div>
   </section>
   <footer>Samnanger husflidslag · Vinnarane blir lagra på denne eininga.</footer>
@@ -125,25 +137,31 @@
   const STORAGE_KEY = "samnanger-husflidslag-trekning-v1";
   const MAX_TICKETS = 1000000;
   const $ = id => document.getElementById(id);
-  const ui = Object.fromEntries(["tickets","books","summary","draw","draw-label","result","winner-index","winner-book","winner-ticket","history-count","empty","history-table","history-body","reset","notice"].map(id=>[id,$(id)]));
+  const ui = Object.fromEntries(["tickets","books","summary","draw","draw-label","result","winner-heading","winner-book","winner-ticket","history-count","empty","history-table","history-body","history-help","reset","notice"].map(id=>[id,$(id)]));
   const fmt = new Intl.NumberFormat("nn-NO");
-  const emptyState = () => ({tickets:0,books:0,winners:[]});
+  const emptyState = () => ({tickets:0,books:0,winners:[],unsold:[]});
   let state = emptyState();
   let storageOK = true;
   let storageError = "";
   const validCount = n => Number.isInteger(n) && n>=1 && n<=MAX_TICKETS;
   const validPool = s => validCount(s.tickets) && validCount(s.books) && s.tickets*s.books<=MAX_TICKETS;
+  function readState(raw){
+    const saved=JSON.parse(raw);
+    if(!saved || !Array.isArray(saved.winners))throw Error("Ugyldige data");
+    const ids=new Set(saved.winners);
+    if(saved.winners.length){
+      if(!validPool(saved)||ids.size!==saved.winners.length||saved.winners.some(id=>!Number.isInteger(id)||id<0||id>=saved.tickets*saved.books))throw Error("Ugyldige data");
+    }else if(![saved.tickets,saved.books].every(n=>n===0||validCount(n)))throw Error("Ugyldige data");
+    // Existing installations have only winners; retain all old draws.
+    const unsold=saved.unsold===undefined?[]:saved.unsold;
+    if(!Array.isArray(unsold)||new Set(unsold).size!==unsold.length||unsold.some(id=>!ids.has(id)))throw Error("Ugyldige data");
+    return {tickets:saved.tickets,books:saved.books,winners:saved.winners,unsold};
+  }
   function restore(){
     try{
       const raw=localStorage.getItem(STORAGE_KEY);
       if(!raw)return;
-      const saved=JSON.parse(raw);
-      if(!saved || !Array.isArray(saved.winners))throw Error("Ugyldige data");
-      if(saved.winners.length){
-        const ids=new Set(saved.winners);
-        if(!validPool(saved)||ids.size!==saved.winners.length||saved.winners.some(id=>!Number.isInteger(id)||id<0||id>=saved.tickets*saved.books))throw Error("Ugyldige data");
-      }else if(![saved.tickets,saved.books].every(n=>n===0||validCount(n)))throw Error("Ugyldige data");
-      state={tickets:saved.tickets,books:saved.books,winners:saved.winners};
+      state=readState(raw);
     }catch(e){
       storageOK=false;
       storageError="Kunne ikkje lese lagra trekning. Kontroller nettlesarlagringa før du held fram.";
@@ -180,6 +198,8 @@
   function render(animate=false){
     const total=state.tickets*state.books;
     const count=state.winners.length;
+    const excluded=new Set(state.unsold);
+    const activeCount=count-excluded.size;
     const valid=validPool(state);
     const full=valid&&count>=total;
     ui.tickets.disabled=ui.books.disabled=count>0;
@@ -192,21 +212,35 @@
     if(!valid&&state.tickets&&state.books)ui.summary.textContent="Maksimalt "+fmt.format(MAX_TICKETS)+" lodd totalt.";
     ui.result.hidden=count===0;
     if(count){
-      const win=decoded(state.winners[count-1]);
-      ui["winner-index"].textContent=count;
+      const last=state.winners[count-1];
+      const win=decoded(last),notSold=excluded.has(last);
+      ui.result.classList.toggle("unsold-result",notSold);
+      ui["winner-heading"].textContent=notSold?"Loddet er ikkje selt":"Gratulerer! Vinnar "+activeCount;
       ui["winner-book"].textContent=win.book;
       ui["winner-ticket"].textContent=win.ticket;
       if(animate){ui.result.classList.remove("reveal");void ui.result.offsetWidth;ui.result.classList.add("reveal");}
     }
-    ui["history-count"].textContent=count?count+" "+(count===1?"vinnar":"vinnarar")+" trekt":"Ingen vinnarar enno";
+    ui["history-count"].textContent=(count?activeCount+" "+(activeCount===1?"vinnar":"vinnarar")+" trekt":"Ingen vinnarar enno")+(excluded.size?" · "+excluded.size+" ikkje selt":"");
     ui.empty.hidden=count>0;
     ui["history-table"].hidden=count===0;
+    ui["history-help"].hidden=count===0;
     const frag=document.createDocumentFragment();
+    let winnerNumber=activeCount;
     for(let i=count-1;i>=0;i--){
-      const win=decoded(state.winners[i]),tr=document.createElement("tr");
-      for(const value of [i+1,win.book,win.ticket]){
+      const id=state.winners[i],win=decoded(id),tr=document.createElement("tr"),notSold=excluded.has(id);
+      if(notSold)tr.className="unsold-row";
+      for(const value of [notSold?"Ikkje selt":winnerNumber--,win.book,win.ticket]){
         const td=document.createElement("td");td.textContent=value;tr.append(td);
       }
+      const td=document.createElement("td"),button=document.createElement("button");
+      button.type="button";
+      button.className="unsold-toggle";
+      button.textContent=notSold?"↶":"×";
+      button.title=notSold?"Angre":"Merk som ikkje selt";
+      button.setAttribute("aria-label",(notSold?"Angre uselt lodd":"Merk som ikkje selt")+", bok "+win.book+", lodd "+win.ticket);
+      button.disabled=!storageOK;
+      button.addEventListener("click",()=>toggleUnsold(id));
+      td.append(button);tr.append(td);
       frag.append(tr);
     }
     ui["history-body"].replaceChildren(frag);
@@ -215,11 +249,29 @@
   function updateInputs(){
     if(state.winners.length)return;
     const read=el=>validCount(el.valueAsNumber)?el.valueAsNumber:0;
-    const next={tickets:read(ui.tickets),books:read(ui.books),winners:[]};
+    const next={tickets:read(ui.tickets),books:read(ui.books),winners:[],unsold:[]};
     // Never overwrite a previous session that could not be read.
     if(storageError.startsWith("Kunne ikkje lese")){render();return;}
     state=next;
     save(next);render();
+  }
+  function storageMatches(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(raw&&JSON.stringify(state)!==JSON.stringify(readState(raw))){
+        location.reload();return false;
+      }
+      return true;
+    }catch{
+      storageOK=false;storageError="Kunne ikkje kontrollere lagringa.";render();return false;
+    }
+  }
+  function toggleUnsold(id){
+    if(!storageOK||!state.winners.includes(id)||!storageMatches())return;
+    const unsold=state.unsold.includes(id)?state.unsold.filter(value=>value!==id):[...state.unsold,id];
+    const next={...state,unsold};
+    if(save(next))state=next;
+    render();
   }
   restore();
   ui.tickets.value=state.tickets||"";
@@ -229,12 +281,7 @@
   ui.draw.addEventListener("click",()=>{
     if(!storageOK||!validPool(state)||ui.draw.disabled)return;
     // Refresh the on-device record just before drawing to avoid stale results in another tab.
-    try {
-      const raw=localStorage.getItem(STORAGE_KEY);
-      if(raw&&JSON.stringify(state)!==JSON.stringify(JSON.parse(raw))){
-        location.reload();return;
-      }
-    } catch {storageOK=false;storageError="Kunne ikkje kontrollere lagringa.";render();return;}
+    if(!storageMatches())return;
     const remaining=state.tickets*state.books-state.winners.length;
     if(remaining<=0)return;
     const id=remainingTicket(secureRandomInt(remaining),state.winners);
@@ -244,7 +291,8 @@
   ui.reset.addEventListener("click",()=>{
     if(!state.winners.length)return;
     if(!confirm("Vil du starte ei ny trekning? Dette slettar alle tidlegare vinnarar frå lista."))return;
-    const next={...state,winners:[]};
+    if(!storageMatches())return;
+    const next={...state,winners:[],unsold:[]};
     if(save(next)){state=next;render();}else render();
   });
   window.addEventListener("storage",event=>{if(event.key===STORAGE_KEY)location.reload();});
