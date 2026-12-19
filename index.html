@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="nn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4ede1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Husflid">
+  <title>Samnanger husflidslag · Loddtrekking</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" href="./icon.png" type="image/png">
+  <style>
+    :root{color-scheme:light;--ink:#34443b;--muted:#68685b;--berry:#8a3d48;--berry-dark:#682a34;--paper:#fcfaf5;--line:#e4dccf;--sage:#e5ebe0;--shadow:0 15px 48px #473c2920; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:#f4ede1}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100dvh;background:#f4ede1;position:relative;isolation:isolate}
+    body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#f4ede120,#f4ede120),url('./background.webp') center center/cover no-repeat;pointer-events:none}
+    main{max-width:640px;margin:0 auto;padding:clamp(24px,5vw,54px) 18px max(32px,env(safe-area-inset-bottom));}
+    .brand{text-align:center;margin:0 0 22px;text-shadow:0 1px 3px #fdf8ed}
+    .brand-mark{width:64px;height:64px;display:block;margin:0 auto 12px;border-radius:20px;box-shadow:0 5px 16px #473c2919;object-fit:cover}
+    h1,h2,p{margin:0}
+    h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:clamp(29px,5.8vw,43px);line-height:1.14;letter-spacing:-.035em}
+    .eyebrow{color:var(--berry-dark);font-size:.86rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:10px 0 0}
+    .card{background:#fcfaf5f7;border:1px solid #fff;box-shadow:var(--shadow);border-radius:26px;padding:clamp(20px,4vw,34px);}
+    .settings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+    label{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.91rem;font-weight:650;color:var(--ink);text-align:center}
+    input{appearance:none;width:100%;min-width:0;height:56px;border:1px solid #cfc4b5;background:#fffefa;border-radius:12px;color:var(--ink);font:600 23px/1 system-ui;text-align:center;transition:border-color .2s,background .2s;}
+    input:disabled{background:#f1ede5;color:#5e6057;opacity:1;cursor:not-allowed;-webkit-text-fill-color:#5e6057}
+    input:focus-visible,button:focus-visible{outline:3px solid #71826e;outline-offset:4px}
+    .summary{text-align:center;font-size:.85rem;line-height:1.45;color:var(--muted);margin:14px 0 0;min-height:2.5em}
+    .summary strong{color:var(--ink)}
+    .separator{border:0;border-top:1px dashed #d7cbb9;margin:19px 0 22px}
+    .draw-area{text-align:center}
+    .draw-button{background:none;border:0;color:var(--berry-dark);font:650 1.1rem/1.3 system-ui;cursor:pointer;padding:0 16px;display:inline-flex;align-items:center;flex-direction:column;gap:13px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+    .sew-button{width:126px;height:126px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 35% 26%,#c87b7c 0%,#aa5260 40%,#813744 78%);box-shadow:0 6px 0 #652c36,0 11px 20px #6a323840; border:5px solid #954650;transition:transform .18s,box-shadow .18s;}
+    .sew-button::before{content:"";position:absolute;inset:6px;border:2px solid #f4c8b585;border-radius:50%;box-shadow:inset 0 2px 5px #67243140}
+    .holes{display:grid;grid-template-columns:repeat(2,13px);gap:15px;position:relative;}
+    .hole{height:13px;border-radius:50%;background:#542a31;box-shadow:inset 0 2px 4px #321317,0 1px 1px #eb9d9c}
+    .holes::before,.holes::after{content:"";position:absolute;top:19px;left:-3px;width:47px;height:4px;background:#f1d4b0;border-radius:99px;box-shadow:0 1px 2px #47282755;transform:rotate(45deg)}
+    .holes::after{transform:rotate(-45deg)}
+    .draw-button:not(:disabled):hover .sew-button{transform:translateY(-2px);box-shadow:0 8px 0 #652c36,0 13px 22px #6a32383d}
+    .draw-button:not(:disabled):active .sew-button{transform:translateY(5px);box-shadow:0 1px 0 #652c36,0 4px 8px #6a32383d}
+    .draw-button:disabled{cursor:not-allowed;opacity:.52}
+    .draw-button:disabled .sew-button{box-shadow:0 4px 0 #652c36}
+    .result{margin:25px 0 0;text-align:center;overflow:hidden;border:1px solid #d9e0d2;border-radius:17px;background:var(--sage);padding:16px 12px 19px;}
+    .result[hidden]{display:none}
+    .result.reveal{animation:reveal .45s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes reveal{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+    .result-heading{font-family:Georgia,"Times New Roman",serif;font-size:1.2rem;color:#394c3e;font-weight:normal;margin-bottom:12px}
+    .numbers{display:grid;grid-template-columns:1fr 1fr;}
+    .numbers>div+div{border-left:1px solid #b9c8b5}
+    .number-label{display:block;font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:#53664e;font-weight:700}
+    .number{display:block;font:600 clamp(38px,9vw,56px)/1.05 Georgia,"Times New Roman",serif;font-variant-numeric:tabular-nums;margin-top:5px;color:#314638;}
+    .history{margin-top:24px;background:#fcfaf5f7;border:1px solid #fff;border-radius:23px;padding:22px clamp(16px,4vw,30px);box-shadow:0 9px 35px #473c2916}
+    .history h2{text-align:center;font:normal 25px/1.2 Georgia,"Times New Roman",serif}
+    .history-count{font-size:.8rem;color:var(--muted);margin-top:4px;text-align:center}
+    .empty{font-size:.89rem;text-align:center;color:var(--muted);padding:22px 0 9px}
+    .history-table{width:100%;border-collapse:collapse;margin-top:16px;table-layout:fixed;text-align:center;font-size:.94rem;font-variant-numeric:tabular-nums}
+    .history-table[hidden]{display:none}
+    .history-table th{font-size:.75rem;color:var(--muted);font-weight:650;padding:8px 3px;border-bottom:1px solid #d9d0c0;}
+    .history-table th:first-child,.history-table td:first-child{width:28%}
+    .history-table td{padding:12px 3px;border-bottom:1px solid var(--line)}
+    .history-table td:not(:first-child){font-weight:700}
+    .history-table tr:last-child td{border-bottom:0}
+    .history-table tbody tr:first-child{background:#eee9df;color:var(--ink)}
+    .actions{display:flex;justify-content:center;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);gap:10px}
+    .secondary{border:1px solid #cfc0ae;border-radius:12px;background:transparent;color:#675747;padding:11px 18px;min-height:44px;font:600 .86rem system-ui;cursor:pointer;touch-action:manipulation}
+    .secondary:disabled{opacity:.4;cursor:not-allowed}
+    .secondary:not(:disabled):hover{background:#f0e9de}
+    .notice{text-align:center;font-size:.85rem;color:#8a2637;margin-top:13px;line-height:1.45;font-weight:600}
+    .notice:empty{display:none}
+    footer{text-align:center;font-size:.76rem;color:#56584e;margin-top:17px;text-shadow:0 1px 3px #fdf8ed}
+    @media(max-width:480px){body::before{background:linear-gradient(to bottom,#f4ede145 0%,#f4ede100 18%,#f4ede1 100%) center top/100% 300px no-repeat,url('./background.webp') center top/100% auto no-repeat;opacity:.78}.brand{margin-bottom:18px}.card{border-radius:20px}.history{border-radius:20px;margin-top:17px}.sew-button{width:114px;height:114px}.separator{margin:15px 0 18px}.result{margin-top:21px}.brand-mark{width:56px;height:56px}.settings{gap:10px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <img class="brand-mark" src="./icon.png" alt="" width="64" height="64">
+    <h1>Samnanger husflidslag</h1>
+    <p class="eyebrow">Loddboktrekking</p>
+  </header>
+  <section class="card" aria-label="Loddtrekking">
+    <div class="settings">
+      <label for="tickets">Lodd per bok
+        <input id="tickets" type="number" inputmode="numeric" step="1" min="1" max="1000000" placeholder="0" autocomplete="off">
+      </label>
+      <label for="books">Tal på bøker
+        <input id="books" type="number" inputmode="numeric" step="1" min="1" max="1000000" placeholder="0" autocomplete="off">
+      </label>
+    </div>
+    <p id="summary" class="summary"></p>
+    <hr class="separator">
+    <div class="draw-area">
+      <button class="draw-button" id="draw" type="button" disabled>
+        <span class="sew-button" aria-hidden="true"><span class="holes"><span class="hole"></span><span class="hole"></span><span class="hole"></span><span class="hole"></span></span></span>
+        <span id="draw-label">Trekk ein vinnar</span>
+      </button>
+      <div class="result" id="result" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <h2 class="result-heading">Gratulerer! Vinnar <span id="winner-index"></span></h2>
+        <div class="numbers">
+          <div><span class="number-label">Bok nr.</span><strong class="number" id="winner-book"></strong></div>
+          <div><span class="number-label">Lodd nr.</span><strong class="number" id="winner-ticket"></strong></div>
+        </div>
+      </div>
+    </div>
+    <p class="notice" id="notice" role="alert"></p>
+  </section>
+  <section class="history" aria-labelledby="history-title">
+    <h2 id="history-title">Trekningsliste</h2>
+    <p class="history-count" id="history-count">Ingen vinnarar enno</p>
+    <p class="empty" id="empty">Vinnande lodd kjem opp her.</p>
+    <table class="history-table" id="history-table" hidden>
+      <thead><tr><th scope="col">Vinnar</th><th scope="col">Bok nr.</th><th scope="col">Lodd nr.</th></tr></thead>
+      <tbody id="history-body"></tbody>
+    </table>
+    <div class="actions"><button class="secondary" type="button" id="reset" disabled>Start ny trekning</button></div>
+  </section>
+  <footer>Samnanger husflidslag · Vinnarane blir lagra på denne eininga.</footer>
+</main>
+<script>
+  "use strict";
+  const STORAGE_KEY = "samnanger-husflidslag-trekning-v1";
+  const MAX_TICKETS = 1000000;
+  const $ = id => document.getElementById(id);
+  const ui = Object.fromEntries(["tickets","books","summary","draw","draw-label","result","winner-index","winner-book","winner-ticket","history-count","empty","history-table","history-body","reset","notice"].map(id=>[id,$(id)]));
+  const fmt = new Intl.NumberFormat("nn-NO");
+  const emptyState = () => ({tickets:0,books:0,winners:[]});
+  let state = emptyState();
+  let storageOK = true;
+  let storageError = "";
+  const validCount = n => Number.isInteger(n) && n>=1 && n<=MAX_TICKETS;
+  const validPool = s => validCount(s.tickets) && validCount(s.books) && s.tickets*s.books<=MAX_TICKETS;
+  function restore(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw)return;
+      const saved=JSON.parse(raw);
+      if(!saved || !Array.isArray(saved.winners))throw Error("Ugyldige data");
+      if(saved.winners.length){
+        const ids=new Set(saved.winners);
+        if(!validPool(saved)||ids.size!==saved.winners.length||saved.winners.some(id=>!Number.isInteger(id)||id<0||id>=saved.tickets*saved.books))throw Error("Ugyldige data");
+      }else if(![saved.tickets,saved.books].every(n=>n===0||validCount(n)))throw Error("Ugyldige data");
+      state={tickets:saved.tickets,books:saved.books,winners:saved.winners};
+    }catch(e){
+      storageOK=false;
+      storageError="Kunne ikkje lese lagra trekning. Kontroller nettlesarlagringa før du held fram.";
+    }
+  }
+  function save(next){
+    try{
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
+      storageOK=true;storageError="";
+      return true;
+    }catch(e){
+      storageOK=false;
+      storageError="Kunne ikkje lagre trekninga. Frigjer plass eller sjekk nettlesarinnstillingane.";
+      return false;
+    }
+  }
+  // Uniform random ordinal, without modulo bias.
+  function secureRandomInt(max){
+    const range=2**32,limit=range-range%max,buf=new Uint32Array(1);
+    do { crypto.getRandomValues(buf); } while(buf[0]>=limit);
+    return buf[0]%max;
+  }
+  // Map an ordinal in the remaining pool to a unique original ticket ID.
+  function remainingTicket(ordinal,winners){
+    let id=ordinal;
+    for(const used of [...winners].sort((a,b)=>a-b)){
+      if(used<=id)id++;else break;
+    }
+    return id;
+  }
+  function decoded(id){
+    return {book:Math.floor(id/state.tickets)+1,ticket:id%state.tickets+1};
+  }
+  function render(animate=false){
+    const total=state.tickets*state.books;
+    const count=state.winners.length;
+    const valid=validPool(state);
+    const full=valid&&count>=total;
+    ui.tickets.disabled=ui.books.disabled=count>0;
+    ui.draw.disabled=!valid||full||!storageOK||!globalThis.crypto?.getRandomValues;
+    ui["draw-label"].textContent=full?"Alle lodd er trekte":"Trekk ein vinnar";
+    ui.reset.disabled=!count;
+    ui.summary.textContent=valid
+      ? (count?fmt.format(total-count)+" av "+fmt.format(total)+" lodd att":fmt.format(total)+" lodd i trekninga · Alle lodd frå 1 til "+fmt.format(state.tickets)+" i kvar bok")
+      : "Fyll inn talet på lodd per bok og talet på bøker.";
+    if(!valid&&state.tickets&&state.books)ui.summary.textContent="Maksimalt "+fmt.format(MAX_TICKETS)+" lodd totalt.";
+    ui.result.hidden=count===0;
+    if(count){
+      const win=decoded(state.winners[count-1]);
+      ui["winner-index"].textContent=count;
+      ui["winner-book"].textContent=win.book;
+      ui["winner-ticket"].textContent=win.ticket;
+      if(animate){ui.result.classList.remove("reveal");void ui.result.offsetWidth;ui.result.classList.add("reveal");}
+    }
+    ui["history-count"].textContent=count?count+" "+(count===1?"vinnar":"vinnarar")+" trekt":"Ingen vinnarar enno";
+    ui.empty.hidden=count>0;
+    ui["history-table"].hidden=count===0;
+    const frag=document.createDocumentFragment();
+    for(let i=count-1;i>=0;i--){
+      const win=decoded(state.winners[i]),tr=document.createElement("tr");
+      for(const value of [i+1,win.book,win.ticket]){
+        const td=document.createElement("td");td.textContent=value;tr.append(td);
+      }
+      frag.append(tr);
+    }
+    ui["history-body"].replaceChildren(frag);
+    ui.notice.textContent=storageError||(!globalThis.crypto?.getRandomValues?"Denne nettlesaren støttar ikkje trygg tilfeldig trekning.":"");
+  }
+  function updateInputs(){
+    if(state.winners.length)return;
+    const read=el=>validCount(el.valueAsNumber)?el.valueAsNumber:0;
+    const next={tickets:read(ui.tickets),books:read(ui.books),winners:[]};
+    // Never overwrite a previous session that could not be read.
+    if(storageError.startsWith("Kunne ikkje lese")){render();return;}
+    state=next;
+    save(next);render();
+  }
+  restore();
+  ui.tickets.value=state.tickets||"";
+  ui.books.value=state.books||"";
+  ui.tickets.addEventListener("input",updateInputs);
+  ui.books.addEventListener("input",updateInputs);
+  ui.draw.addEventListener("click",()=>{
+    if(!storageOK||!validPool(state)||ui.draw.disabled)return;
+    // Refresh the on-device record just before drawing to avoid stale results in another tab.
+    try {
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(raw&&JSON.stringify(state)!==JSON.stringify(JSON.parse(raw))){
+        location.reload();return;
+      }
+    } catch {storageOK=false;storageError="Kunne ikkje kontrollere lagringa.";render();return;}
+    const remaining=state.tickets*state.books-state.winners.length;
+    if(remaining<=0)return;
+    const id=remainingTicket(secureRandomInt(remaining),state.winners);
+    const next={...state,winners:[...state.winners,id]};
+    if(save(next)){state=next;render(true);}else render();
+  });
+  ui.reset.addEventListener("click",()=>{
+    if(!state.winners.length)return;
+    if(!confirm("Vil du starte ei ny trekning? Dette slettar alle tidlegare vinnarar frå lista."))return;
+    const next={...state,winners:[]};
+    if(save(next)){state=next;render();}else render();
+  });
+  window.addEventListener("storage",event=>{if(event.key===STORAGE_KEY)location.reload();});
+  render();
+  if("serviceWorker" in navigator&&location.protocol!=="file:")window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body>
+</html>

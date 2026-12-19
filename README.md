@@ -7,3 +7,7 @@ Enkel nettapp utan eksterne avhengnader. Opne `index.html`, eller publiser repoe
 - Vinnarane og oppsettet blir lagra i nettlesaren. Bruk éi eining og éi fane under trekninga. Ny trekning slettar lista etter stadfesting.
 - På iPhone: opne den publiserte appen i Safari, trykk Del, vel Legg til på Hjem-skjermen.
 - Service worker støttar bruk utan nett etter fyrste fullstendige innlasting på HTTPS.
+
+## Test
+
+Køyr `node tests/draw.test.cjs` frå rotmappa til repoet. Testar alle lodd i ei lita trekning, duplikatvern, lagring, oppsett og nullstilling.
